@@ -1256,7 +1256,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
         var eventID = generateEventID();
         var fbclid = container.querySelector('.kl-fbclid-val').value || getUrlVar('fbclid');
-        var timestamp = Math.floor(Date.now() / 1000);
+        var timestamp = Date.now();
+        var fbpMatch = document.cookie.match(/(?:^|; )_fbp=([^;]+)/);
         var fbc_value = fbclid ? ('fb.1.' + timestamp + '.' + fbclid) : "";
 
         var data = {
@@ -1268,6 +1269,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           user_agent: navigator.userAgent,
           user_ip: userIP,
           fbc: fbc_value,
+          fbp: fbpMatch ? decodeURIComponent(fbpMatch[1]) : "",
           fbclid: fbclid,
           campaign: container.querySelector('.kl-utm-camp').value || getUrlVar('utm_campaign'),
           source: container.querySelector('.kl-utm-src').value || getUrlVar('utm_source'),
@@ -1277,12 +1279,19 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         };
 
         fetch(WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
-          .then(function() {
+          .then(function(r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
             form.style.display = 'none';
             container.querySelector('.kl-thanks-msg').style.display = 'block';
             if (typeof fbq === 'function') {
               fbq('trackCustom', 'Track_Korolov', {}, { eventID: eventID });
             }
+          })
+          .catch(function() {
+            btnFinal.disabled = false;
+            btnFinal.innerText = "שלח בקשה לייעוץ";
+            errorDiv.innerText = "השליחה לא הושלמה. נסו שוב או התקשרו אלינו";
+            errorDiv.style.display = 'block';
           });
       };
     });
